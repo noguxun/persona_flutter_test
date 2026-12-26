@@ -12,6 +12,40 @@ void main() {
     expect(detectIdType('inq_abc'), isNull);
   });
 
+  testWidgets('start from inquiry ID screen validates input', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(PersonaTemplateApp(store: TemplateStore()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Add'));
+    await tester.pumpAndSettle();
+    expect(find.text('Add template ID'), findsOneWidget);
+    await tester.tap(find.text('Start from inquiry ID'));
+    await tester.pumpAndSettle();
+
+    bool enabled() => tester
+        .widget<ButtonStyleButton>(
+          find.ancestor(
+            of: find.text('Start Inquiry'),
+            matching: find.bySubtype<ButtonStyleButton>(),
+          ),
+        )
+        .enabled;
+
+    expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
+    expect(enabled(), isFalse);
+
+    final field = find.byKey(const Key('inquiryIdField'));
+    await tester.enterText(field, 'itmpl_1');
+    await tester.pump();
+    expect(find.text('Must start with inq_'), findsOneWidget);
+    expect(enabled(), isFalse);
+
+    await tester.enterText(field, '  inq_123 ');
+    await tester.pump();
+    expect(find.text('Must start with inq_'), findsNothing);
+    expect(enabled(), isTrue);
+  });
+
   testWidgets('add and delete a template', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final store = TemplateStore();
@@ -19,7 +53,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('No templates'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Add template'));
+    await tester.tap(find.byTooltip('Add'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add template ID'));
     await tester.pumpAndSettle();
 
     await tester.enterText(find.byKey(const Key('idField')), 'bad_id');
@@ -40,6 +76,17 @@ void main() {
 
     await tester.tap(find.byIcon(Icons.chevron_right));
     await tester.pumpAndSettle();
+
+    // The WebView switch persists and survives editing.
+    await tester.tap(find.text('WebView'));
+    await tester.pumpAndSettle();
+    expect((await store.load()).single.webview, isTrue);
+    await tester.tap(find.byTooltip('Edit'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect((await store.load()).single.webview, isTrue);
+
     await tester.tap(find.text('Delete template'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Delete'));

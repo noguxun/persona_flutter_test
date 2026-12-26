@@ -38,6 +38,15 @@ dependencies:
   shared_preferences: ^2.5.6
   # Official pub.dev release. Switch source with tool/use_sdk.sh (see README).
   persona_flutter: ^4.1.0
+  # Hosted flow in a WebView (per-template "WebView" toggle).
+  webview_flutter: 4.14.1
+  webview_flutter_android: 4.14.1
+  webview_flutter_wkwebview: 3.27.2
+  # 13.x needs compileSdk 37.
+  permission_handler: 12.0.3
+  file_picker: 13.6.3
+  image_picker: 1.2.4
+  url_launcher: 6.3.3
 
 dev_dependencies:
   flutter_test:

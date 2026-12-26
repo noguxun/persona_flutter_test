@@ -49,6 +49,7 @@ class _EditScreenState extends State<EditScreen> {
         colorValue: _color,
         environment: widget.initial?.environment ?? TemplateEnv.sandbox,
         icon: _icon,
+        webview: widget.initial?.webview ?? false,
       ),
     );
   }

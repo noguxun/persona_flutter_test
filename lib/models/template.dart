@@ -30,6 +30,7 @@ class InquiryTemplate {
     required this.colorValue,
     required this.environment,
     this.icon = defaultTemplateIcon,
+    this.webview = false,
   });
 
   final String id;
@@ -37,6 +38,19 @@ class InquiryTemplate {
   final int colorValue;
   final TemplateEnv environment;
   final String icon;
+
+  /// Launch the hosted flow in a WebView instead of the native SDK.
+  final bool webview;
+
+  InquiryTemplate copyWith({TemplateEnv? environment, bool? webview}) =>
+      InquiryTemplate(
+        id: id,
+        name: name,
+        colorValue: colorValue,
+        environment: environment ?? this.environment,
+        icon: icon,
+        webview: webview ?? this.webview,
+      );
 
   Color get color => Color(colorValue);
   TemplateIdType get idType => detectIdType(id) ?? TemplateIdType.template;
@@ -47,6 +61,7 @@ class InquiryTemplate {
     'color': colorValue,
     'environment': environment.name,
     'icon': icon,
+    'webview': webview,
   };
 
   factory InquiryTemplate.fromJson(Map<String, dynamic> j) => InquiryTemplate(
@@ -58,5 +73,6 @@ class InquiryTemplate {
       orElse: () => TemplateEnv.sandbox,
     ),
     icon: j['icon'] as String? ?? defaultTemplateIcon,
+    webview: j['webview'] as bool? ?? false,
   );
 }

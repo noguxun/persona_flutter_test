@@ -3,6 +3,13 @@
 Flutter app that manages Persona inquiry templates (`itmpl_…` / `itmplv_…`)
 and launches inquiries with the `persona_flutter` SDK.
 
+Each template has a **WebView** switch. When on, the inquiry runs Persona's
+[hosted flow](https://docs.withpersona.com/hosted-flow-parameters) in an in-app
+WebView instead of the native SDK.
+
+The **+** menu on the home screen also has **Start from inquiry ID**, which
+resumes an existing inquiry (optionally with a session token) without saving it.
+
 ## Selecting the persona_flutter SDK source
 
 `pubspec.yaml` depends on the official pub.dev release. To try another source,
