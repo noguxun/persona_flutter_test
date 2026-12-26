@@ -5,6 +5,7 @@ import '../storage/template_store.dart';
 import '../widgets/template_avatar.dart';
 import 'detail_screen.dart';
 import 'edit_screen.dart';
+import 'inquiry_id_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, required this.store});
@@ -42,6 +43,11 @@ class _HomeScreenState extends State<HomeScreen> {
     await _persist();
   }
 
+  void _startFromInquiryId() {
+    Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => const InquiryIdScreen()));
+  }
+
   Future<void> _delete(InquiryTemplate t) async {
     setState(() => _templates = _templates.where((x) => x != t).toList());
     await _persist();
@@ -75,10 +81,17 @@ class _HomeScreenState extends State<HomeScreen> {
       appBar: AppBar(
         title: const Text('Inquiry Templates'),
         actions: [
-          IconButton(
-            tooltip: 'Add template',
-            onPressed: _add,
+          PopupMenuButton<VoidCallback>(
+            tooltip: 'Add',
             icon: const Icon(Icons.add),
+            onSelected: (action) => action(),
+            itemBuilder: (context) => [
+              PopupMenuItem(
+                value: _startFromInquiryId,
+                child: const Text('Start from inquiry ID'),
+              ),
+              PopupMenuItem(value: _add, child: const Text('Add template ID')),
+            ],
           ),
         ],
       ),

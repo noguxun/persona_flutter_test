@@ -1,11 +1,11 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:persona_flutter/persona_flutter.dart';
 
 import '../models/template.dart';
+import '../webview/hosted_flow.dart';
 import '../widgets/template_avatar.dart';
 import 'edit_screen.dart';
+import 'inquiry_runner.dart';
 
 class DetailScreen extends StatefulWidget {
   const DetailScreen({
@@ -23,57 +23,13 @@ class DetailScreen extends StatefulWidget {
   State<DetailScreen> createState() => _DetailScreenState();
 }
 
-class _DetailScreenState extends State<DetailScreen> {
+class _DetailScreenState extends State<DetailScreen> with InquiryRunner {
   late InquiryTemplate _t;
-  final _subs = <StreamSubscription<dynamic>>[];
-  bool _started = false;
 
   @override
   void initState() {
     super.initState();
     _t = widget.template;
-    _subs.add(
-      PersonaInquiry.onComplete.listen(
-        (e) => _finish('Inquiry complete: ${e.status} (${e.inquiryId})'),
-      ),
-    );
-    _subs.add(
-      PersonaInquiry.onCanceled.listen(
-        (e) => _finish('Inquiry canceled (${e.inquiryId ?? "no id"})'),
-      ),
-    );
-    _subs.add(
-      PersonaInquiry.onError.listen((e) {
-        _disposeInquiry();
-        if (!mounted) return;
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Inquiry error: ${e.error}')));
-      }),
-    );
-  }
-
-  void _disposeInquiry() {
-    if (_started) {
-      _started = false;
-      PersonaInquiry.dispose();
-    }
-  }
-
-  void _finish(String message) {
-    _disposeInquiry();
-    if (!mounted) return;
-    final messenger = ScaffoldMessenger.of(context);
-    Navigator.of(context).popUntil((r) => r.isFirst);
-    messenger.showSnackBar(SnackBar(content: Text(message)));
-  }
-
-  @override
-  void dispose() {
-    for (final s in _subs) {
-      s.cancel();
-    }
-    _disposeInquiry();
-    super.dispose();
   }
 
   InquiryConfiguration _config() {
@@ -85,12 +41,8 @@ class _DetailScreenState extends State<DetailScreen> {
         : TemplateIdConfiguration(templateId: _t.id, environment: env);
   }
 
-  Future<void> _start() async {
-    _disposeInquiry();
-    await PersonaInquiry.init(configuration: _config());
-    _started = true;
-    await PersonaInquiry.start();
-  }
+  Future<void> _start() =>
+      _t.webview ? startWebView(hostedFlowUrl(_t)) : startNative(_config());
 
   Future<void> _edit() async {
     final updated = await Navigator.of(context).push<InquiryTemplate>(
@@ -101,14 +53,16 @@ class _DetailScreenState extends State<DetailScreen> {
     if (mounted) setState(() => _t = updated);
   }
 
-  Future<void> _setSandbox(bool sandbox) async {
-    final updated = InquiryTemplate(
-      id: _t.id,
-      name: _t.name,
-      colorValue: _t.colorValue,
+  Future<void> _setSandbox(bool sandbox) => _update(
+    _t.copyWith(
       environment: sandbox ? TemplateEnv.sandbox : TemplateEnv.production,
-      icon: _t.icon,
-    );
+    ),
+  );
+
+  Future<void> _setWebView(bool webview) =>
+      _update(_t.copyWith(webview: webview));
+
+  Future<void> _update(InquiryTemplate updated) async {
     setState(() => _t = updated);
     await widget.onUpdate(updated);
   }
@@ -182,6 +136,12 @@ class _DetailScreenState extends State<DetailScreen> {
                   title: const Text('Sandbox'),
                   value: _t.environment == TemplateEnv.sandbox,
                   onChanged: _setSandbox,
+                ),
+                const Divider(height: 1),
+                SwitchListTile(
+                  title: const Text('WebView'),
+                  value: _t.webview,
+                  onChanged: _setWebView,
                 ),
               ],
             ),
