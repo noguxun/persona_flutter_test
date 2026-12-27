@@ -20,9 +20,8 @@ void main() {
   });
 
   test('URL for a template version id', () {
-    final q = hostedFlowUrl(
-      _template('itmplv_1', TemplateEnv.production),
-    ).queryParameters;
+    final q = hostedFlowUrl(_template('itmplv_1', TemplateEnv.production))
+        .queryParameters;
     expect(q['inquiry-template-version-id'], 'itmplv_1');
     expect(q.containsKey('inquiry-template-id'), isFalse);
     expect(q['environment'], 'production');
@@ -47,12 +46,62 @@ void main() {
     expect(done.status, 'failed');
     final alt = parse('$callback/?persona-inquiry-id=inq_2&status=completed');
     expect((alt as HostedFlowComplete).inquiryId, 'inq_2');
-    expect(parse(callback), isA<HostedFlowCanceled>());
+    expect((parse(callback) as HostedFlowComplete).status, 'unknown');
     expect(
       parse('$callback?inquiry-id=inq_1&status=canceled'),
       isA<HostedFlowCanceled>(),
     );
     expect(parse('https://inquiry.withpersona.com/verify'), isNull);
+  });
+
+  test('custom redirect URL', () {
+    const redirect = 'https://example.com/done';
+    final t = _template('itmpl_1', TemplateEnv.sandbox);
+    final url = hostedFlowUrl(t.copyWith(redirectUrl: redirect));
+    expect(url.queryParameters['redirect-uri'], redirect);
+
+    HostedFlowResult? parse(String s, [String r = redirect]) =>
+        parseHostedFlowRedirect(Uri.parse(s), redirectUrl: r);
+
+    final done = parse('$redirect?inquiry-id=inq_1&status=completed');
+    expect((done as HostedFlowComplete).inquiryId, 'inq_1');
+    expect(done.status, 'completed');
+    expect(parse('http://example.com/done'), isNull);
+    expect(parse('https://evil.test/done'), isNull);
+    expect(parse('https://example.com/other'), isNull);
+    expect(parse('https://$hostedFlowCallbackHost'), isNotNull);
+    expect(parse('myapp://cb/?inquiry-id=inq_1', 'myapp://cb'), isNotNull);
+  });
+
+  test('redirect URL validation and persistence', () async {
+    expect(isValidRedirectUrl(''), isTrue);
+    expect(isValidRedirectUrl('https://example.com'), isTrue);
+    expect(isValidRedirectUrl('myapp://done'), isTrue);
+    expect(isValidRedirectUrl('example.com'), isFalse);
+    expect(isValidRedirectUrl('https:'), isFalse);
+
+    SharedPreferences.setMockInitialValues({});
+    final store = TemplateStore();
+    final t = _template('itmpl_1', TemplateEnv.sandbox);
+    await store.save([t.copyWith(redirectUrl: 'myapp://done')]);
+    final saved = (await store.load()).single;
+    expect(saved.redirectUrl, 'myapp://done');
+    expect(saved.copyWith(webview: true).redirectUrl, 'myapp://done');
+  });
+
+  test('event message parsing', () {
+    final done = parseHostedFlowMessage(
+      '{"name":"complete","metadata":'
+      '{"inquiryId":"inq_1","status":"completed"}}',
+    ) as HostedFlowComplete;
+    expect(done.inquiryId, 'inq_1');
+    expect(done.status, 'completed');
+    expect(
+      parseHostedFlowMessage('{"name":"exit","metadata":{}}'),
+      isA<HostedFlowCanceled>(),
+    );
+    expect(parseHostedFlowMessage('{"name":"ready"}'), isNull);
+    expect(parseHostedFlowMessage('not json'), isNull);
   });
 
   test('only https Persona hosts are trusted', () {

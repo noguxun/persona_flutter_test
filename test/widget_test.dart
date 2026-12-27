@@ -16,7 +16,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     await tester.pumpWidget(PersonaTemplateApp(store: TemplateStore()));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Add'));
+    await tester.tap(find.byTooltip('Menu'));
     await tester.pumpAndSettle();
     expect(find.text('Add template ID'), findsOneWidget);
     await tester.tap(find.text('Start from inquiry ID'));
@@ -53,7 +53,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('No templates'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Add'));
+    await tester.tap(find.byTooltip('Menu'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Add template ID'));
     await tester.pumpAndSettle();
@@ -67,6 +67,12 @@ void main() {
     await tester.pump();
     expect(find.text('Detected: template version id'), findsOneWidget);
     await tester.enterText(find.byKey(const Key('nameField')), 'KYC');
+    final redirect = find.byKey(const Key('redirectField'));
+    await tester.enterText(redirect, 'example.com/done');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Must be a full URL'), findsOneWidget);
+    await tester.enterText(redirect, ' myapp://done ');
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
 
@@ -86,6 +92,7 @@ void main() {
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
     expect((await store.load()).single.webview, isTrue);
+    expect((await store.load()).single.redirectUrl, 'myapp://done');
 
     await tester.tap(find.text('Delete template'));
     await tester.pumpAndSettle();

@@ -33,9 +33,12 @@ class _InquiryIdScreenState extends State<InquiryIdScreen> with InquiryRunner {
     final id = _id.text.trim();
     final text = _session.text.trim();
     final token = text.isEmpty ? null : text;
-    if (_webview) return startWebView(hostedFlowResumeUrl(id, token: token));
+    if (_webview) {
+      final url = hostedFlowResumeUrl(id, token: token);
+      return startWebView(url, inquiryId: id);
+    }
     final config = InquiryIdConfiguration(inquiryId: id, sessionToken: token);
-    return startNative(config);
+    return startNative(config, inquiryId: id);
   }
 
   @override
