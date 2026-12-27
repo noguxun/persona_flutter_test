@@ -552,9 +552,11 @@ packages:
   persona_flutter:
     dependency: "direct main"
     description:
-      path: "/Users/xgu/github/persona_flutter"
-      relative: false
-    source: path
+      path: "."
+      ref: "xun.gu+pax/2026-12-23/native-sdk-upgrade"
+      resolved-ref: d29820f4ae99fca764899c0047c4fa5482f2f54f
+      url: "https://github.com/noguxun/persona_flutter"
+    source: git
     version: "5.0.0"
   petitparser:
     dependency: transitive
