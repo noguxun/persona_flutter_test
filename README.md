@@ -7,8 +7,11 @@ Each template has a **WebView** switch. When on, the inquiry runs Persona's
 [hosted flow](https://docs.withpersona.com/hosted-flow-parameters) in an in-app
 WebView instead of the native SDK.
 
-The **+** menu on the home screen also has **Start from inquiry ID**, which
+The menu (top right) on the home screen also has **Start from inquiry ID**, which
 resumes an existing inquiry (optionally with a session token) without saving it.
+
+**History** in the same menu lists the last 100 inquiry runs on this device
+(tap one to copy its inquiry ID). Session tokens are never stored.
 
 ## Selecting the persona_flutter SDK source
 

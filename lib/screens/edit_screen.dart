@@ -17,6 +17,7 @@ class _EditScreenState extends State<EditScreen> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _id;
   late final TextEditingController _name;
+  late final TextEditingController _redirect;
   late int _color;
   final _scroll = ScrollController();
   late String _icon;
@@ -28,6 +29,7 @@ class _EditScreenState extends State<EditScreen> {
     _id = TextEditingController(text: i?.id ?? '')
       ..addListener(() => setState(() {}));
     _name = TextEditingController(text: i?.name ?? '');
+    _redirect = TextEditingController(text: i?.redirectUrl ?? '');
     _color = i?.colorValue ?? templatePalette.first.toARGB32();
     _icon = i?.icon ?? defaultTemplateIcon;
   }
@@ -36,6 +38,7 @@ class _EditScreenState extends State<EditScreen> {
   void dispose() {
     _id.dispose();
     _name.dispose();
+    _redirect.dispose();
     _scroll.dispose();
     super.dispose();
   }
@@ -50,6 +53,7 @@ class _EditScreenState extends State<EditScreen> {
         environment: widget.initial?.environment ?? TemplateEnv.sandbox,
         icon: _icon,
         webview: widget.initial?.webview ?? false,
+        redirectUrl: _redirect.text.trim(),
       ),
     );
   }
@@ -135,6 +139,17 @@ class _EditScreenState extends State<EditScreen> {
                   validator: (v) => detectIdType(v ?? '') == null
                       ? 'Must start with itmpl_ or itmplv_'
                       : null,
+                ),
+                TextFormField(
+                  key: const Key('redirectField'),
+                  controller: _redirect,
+                  keyboardType: TextInputType.url,
+                  autocorrect: false,
+                  decoration: const InputDecoration(
+                    labelText: 'Redirect URL (optional)',
+                    helperText: 'Used by the WebView flow',
+                  ),
+                  validator: (v) => isValidRedirectUrl(v ?? '') ? null : 'Must be a full URL, such as https://... or myapp://...',
                 ),
                 const SizedBox(height: 16),
                 ListTile(

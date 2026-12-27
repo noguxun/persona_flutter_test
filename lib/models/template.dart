@@ -23,6 +23,16 @@ TemplateIdType? detectIdType(String id) {
   return null;
 }
 
+/// Empty, or an absolute URI with a scheme.
+bool isValidRedirectUrl(String url) {
+  final v = url.trim();
+  if (v.isEmpty) return true;
+  final uri = Uri.tryParse(v);
+  return uri != null &&
+      uri.hasScheme &&
+      (uri.host.isNotEmpty || uri.path.isNotEmpty);
+}
+
 class InquiryTemplate {
   InquiryTemplate({
     required this.id,
@@ -31,6 +41,7 @@ class InquiryTemplate {
     required this.environment,
     this.icon = defaultTemplateIcon,
     this.webview = false,
+    this.redirectUrl = '',
   });
 
   final String id;
@@ -42,15 +53,22 @@ class InquiryTemplate {
   /// Launch the hosted flow in a WebView instead of the native SDK.
   final bool webview;
 
-  InquiryTemplate copyWith({TemplateEnv? environment, bool? webview}) =>
-      InquiryTemplate(
-        id: id,
-        name: name,
-        colorValue: colorValue,
-        environment: environment ?? this.environment,
-        icon: icon,
-        webview: webview ?? this.webview,
-      );
+  /// Where the hosted flow redirects when done; empty for Persona's default.
+  final String redirectUrl;
+
+  InquiryTemplate copyWith({
+    TemplateEnv? environment,
+    bool? webview,
+    String? redirectUrl,
+  }) => InquiryTemplate(
+    id: id,
+    name: name,
+    colorValue: colorValue,
+    environment: environment ?? this.environment,
+    icon: icon,
+    webview: webview ?? this.webview,
+    redirectUrl: redirectUrl ?? this.redirectUrl,
+  );
 
   Color get color => Color(colorValue);
   TemplateIdType get idType => detectIdType(id) ?? TemplateIdType.template;
@@ -62,6 +80,7 @@ class InquiryTemplate {
     'environment': environment.name,
     'icon': icon,
     'webview': webview,
+    'redirectUrl': redirectUrl,
   };
 
   factory InquiryTemplate.fromJson(Map<String, dynamic> j) => InquiryTemplate(
@@ -74,5 +93,6 @@ class InquiryTemplate {
     ),
     icon: j['icon'] as String? ?? defaultTemplateIcon,
     webview: j['webview'] as bool? ?? false,
+    redirectUrl: j['redirectUrl'] as String? ?? '',
   );
 }

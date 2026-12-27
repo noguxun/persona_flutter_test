@@ -5,6 +5,7 @@ import '../storage/template_store.dart';
 import '../widgets/template_avatar.dart';
 import 'detail_screen.dart';
 import 'edit_screen.dart';
+import 'history_screen.dart';
 import 'inquiry_id_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -48,6 +49,11 @@ class _HomeScreenState extends State<HomeScreen> {
         .push(MaterialPageRoute(builder: (_) => const InquiryIdScreen()));
   }
 
+  void _showHistory() {
+    Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => const HistoryScreen()));
+  }
+
   Future<void> _delete(InquiryTemplate t) async {
     setState(() => _templates = _templates.where((x) => x != t).toList());
     await _persist();
@@ -82,8 +88,8 @@ class _HomeScreenState extends State<HomeScreen> {
         title: const Text('Inquiry Templates'),
         actions: [
           PopupMenuButton<VoidCallback>(
-            tooltip: 'Add',
-            icon: const Icon(Icons.add),
+            tooltip: 'Menu',
+            icon: const Icon(Icons.menu),
             onSelected: (action) => action(),
             itemBuilder: (context) => [
               PopupMenuItem(
@@ -91,6 +97,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: const Text('Start from inquiry ID'),
               ),
               PopupMenuItem(value: _add, child: const Text('Add template ID')),
+              PopupMenuItem(value: _showHistory, child: const Text('History')),
             ],
           ),
         ],
@@ -98,7 +105,9 @@ class _HomeScreenState extends State<HomeScreen> {
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _templates.isEmpty
-          ? const Center(child: Text('No templates yet. Tap + to add one.'))
+          ? const Center(
+              child: Text('No templates yet. Use the menu to add one.'),
+            )
           : ListView.separated(
               padding: const EdgeInsets.all(16),
               separatorBuilder: (_, _) => const SizedBox(height: 12),

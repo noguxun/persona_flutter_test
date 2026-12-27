@@ -41,8 +41,9 @@ class _DetailScreenState extends State<DetailScreen> with InquiryRunner {
         : TemplateIdConfiguration(templateId: _t.id, environment: env);
   }
 
-  Future<void> _start() =>
-      _t.webview ? startWebView(hostedFlowUrl(_t)) : startNative(_config());
+  Future<void> _start() => _t.webview
+      ? startWebView(hostedFlowUrl(_t), template: _t)
+      : startNative(_config(), template: _t);
 
   Future<void> _edit() async {
     final updated = await Navigator.of(context).push<InquiryTemplate>(

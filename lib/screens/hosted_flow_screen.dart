@@ -35,23 +35,32 @@ class _HostedFlowScreenState extends State<HostedFlowScreen> {
             mediaTypesRequiringUserAction: const {},
           )
         : const PlatformWebViewControllerCreationParams();
-    _controller = WebViewController.fromPlatformCreationParams(
-      params,
-      onPermissionRequest: _onPermissionRequest,
-    )
-      ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      ..setNavigationDelegate(
-        NavigationDelegate(
-          onNavigationRequest: _onNavigation,
-          onPageFinished: (_) => _loaded = true,
-          onWebResourceError: (e) {
-            // Later errors are left to the page, which can retry.
-            if (!_loaded && (e.isForMainFrame ?? false)) {
-              _finish(HostedFlowError(e.description));
-            }
-          },
-        ),
-      );
+    _controller =
+        WebViewController.fromPlatformCreationParams(
+            params,
+            onPermissionRequest: _onPermissionRequest,
+          )
+          ..setJavaScriptMode(JavaScriptMode.unrestricted)
+          ..addJavaScriptChannel(
+            hostedFlowChannel,
+            onMessageReceived: _onMessage,
+          )
+          ..setNavigationDelegate(
+            NavigationDelegate(
+              onNavigationRequest: _onNavigation,
+              onPageStarted: (_) => _listen(),
+              onPageFinished: (_) {
+                _loaded = true;
+                _listen();
+              },
+              onWebResourceError: (e) {
+                // Later errors are left to the page, which can retry.
+                if (!_loaded && (e.isForMainFrame ?? false)) {
+                  _finish(HostedFlowError(e.description));
+                }
+              },
+            ),
+          );
     final platform = _controller.platform;
     if (platform is AndroidWebViewController) {
       platform.setMediaPlaybackRequiresUserGesture(false);
@@ -66,12 +75,38 @@ class _HostedFlowScreenState extends State<HostedFlowScreen> {
     Navigator.of(context).pop(result);
   }
 
+  Future<void> _listen() async {
+    try {
+      await _controller.runJavaScript(hostedFlowListenerScript);
+    } catch (e) {
+      debugPrint('Could not listen for inquiry events: $e');
+    }
+  }
+
+  Future<void> _onMessage(JavaScriptMessage message) async {
+    final result = parseHostedFlowMessage(message.message);
+    if (result == null) return;
+    final current = Uri.tryParse(await _controller.currentUrl() ?? '');
+    if (current != null && isPersonaUrl(current)) _finish(result);
+  }
+
+  /// A bare callback carries nothing, so give the event message time to arrive.
+  Future<void> _onCallback(HostedFlowResult result) async {
+    if (result case HostedFlowComplete(inquiryId: null)) {
+      await Future<void>.delayed(const Duration(seconds: 1));
+    }
+    _finish(result);
+  }
+
   NavigationDecision _onNavigation(NavigationRequest request) {
     final url = Uri.tryParse(request.url);
     if (url == null) return NavigationDecision.prevent;
-    final result = parseHostedFlowRedirect(url);
+    final result = parseHostedFlowRedirect(
+      url,
+      redirectUrl: widget.url.queryParameters['redirect-uri'],
+    );
     if (result != null) {
-      _finish(result);
+      _onCallback(result);
       return NavigationDecision.prevent;
     }
     // Third-party steps such as KCB must stay in this WebView to return here.
